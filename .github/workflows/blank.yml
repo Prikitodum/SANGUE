@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MagicA - Explorador de Imagens RPG</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        .container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 1rem;
+            text-align: center;
+            border-bottom: 2px solid #4a90e2;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #4a90e2, #7b68ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+        }
+
+        .subtitle {
+            margin: 0.5rem 0;
+            color: #ccc;
+            font-size: 1.1rem;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .welcome-message {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2rem;
+            border-radius: 15px;
+            border: 2px solid #4a90e2;
+            margin-bottom: 2rem;
+            max-width: 600px;
+        }
+
+        .version-info {
+            font-size: 1.2rem;
+            color: #4a90e2;
+            margin-bottom: 1rem;
+        }
+
+        .description {
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .menu-section {
+            display: none;
+            flex: 1;
+            padding: 2rem;
+        }
+
+        .upload-area {
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px dashed #4a90e2;
+            border-radius: 15px;
+            padding: 3rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-image: url('https://imgpx.com/C0XnjvQ0txFw.png');
+            background-size: cover;
+            background-position: center;
+            background-blend-mode: overlay;
+        }
+
+        .upload-area:hover {
+            border-color: #7b68ee;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+
+        .upload-text {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .viewer-section {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: auto;
+            background: #000;
+        }
+
+        .image-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .main-image, .hidden-image {
+            max-width: 100%;
+            max-height: 100vh;
+            object-fit: contain;
+            display: block;
+        }
+
+        .hidden-image {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .flashlight-cursor {
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="20" cy="20" r="18" fill="none" stroke="%23FFD700" stroke-width="3"/><circle cx="20" cy="20" r="12" fill="rgba(255,255,255,0.1)" stroke="none"/><line x1="32" y1="32" x2="50" y2="50" stroke="%23FFD700" stroke-width="4" stroke-linecap="round"/></svg>') 20 20, auto;
+        }
+
+
+
+        .command-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 100, 200, 0.8);
+            border: 2px solid #4a90e2;
+            border-radius: 25px;
+            padding: 10px 20px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .command-input {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            width: 200px;
+        }
+
+        .command-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .menu-command-bar {
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #333;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 1rem 0;
+        }
+
+        .menu-command-input {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            width: 100%;
+        }
+
+        .menu-command-input::placeholder {
+            color: #666;
+        }
+
+        .controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .control-btn {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #4a90e2;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(74, 144, 226, 0.3);
+        }
+
+        .auth-section {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 2rem;
+            border-radius: 15px;
+            border: 2px solid #4a90e2;
+            margin: 1rem 0;
+            max-width: 400px;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #4a90e2;
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .auth-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .auth-btn {
+            background: linear-gradient(45deg, #4a90e2, #7b68ee);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin: 5px;
+            transition: transform 0.2s ease;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .project-section {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 1.5rem;
+            border-radius: 10px;
+            border: 1px solid #4a90e2;
+            margin: 1rem 0;
+        }
+
+        .project-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .project-item {
+            background: rgba(74, 144, 226, 0.2);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #4a90e2;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .project-item:hover {
+            background: rgba(74, 144, 226, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .footer {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 1rem;
+            text-align: center;
+            border-top: 1px solid #4a90e2;
+            margin-top: auto;
+        }
+
+        .footer-btn {
+            background: transparent;
+            border: 1px solid #4a90e2;
+            color: #4a90e2;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 5px;
+            transition: all 0.3s ease;
+        }
+
+        .footer-btn:hover {
+            background: #4a90e2;
+            color: white;
+        }
+
+        .log-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            overflow-y: auto;
+        }
+
+        .log-content {
+            background: rgba(26, 26, 46, 0.95);
+            margin: 2rem auto;
+            padding: 2rem;
+            border-radius: 15px;
+            border: 2px solid #4a90e2;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .log-item {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 8px;
+            border-left: 4px solid #4a90e2;
+        }
+
+        .mobile-optimized {
+            touch-action: manipulation;
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2rem;
+            }
+            
+            .upload-area {
+                padding: 2rem 1rem;
+            }
+            
+            .command-bar {
+                left: 10px;
+                right: 10px;
+                width: auto;
+            }
+            
+            .command-input {
+                width: 100%;
+            }
+            
+            .controls {
+                top: 10px;
+                right: 10px;
+            }
+            
+            .auth-section {
+                margin: 1rem;
+                max-width: none;
+            }
+        }
+
+        .status-indicator {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: 1px solid #4a90e2;
+            font-size: 0.9rem;
+            z-index: 1001;
+        }
+
+        .logged-in {
+            color: #4ade80;
+        }
+
+        .logged-out {
+            color: #f87171;
+        }
+    </style>
+</head>
+<body class="mobile-optimized">
+    <div class="container">
+        <div class="status-indicator">
+            <span id="projectStatus" class="logged-out">Projeto Novo</span>
+        </div>
+
+        <!-- Tela de Boas-vindas -->
+        <div id="welcomeScreen" class="welcome-screen">
+            <div class="header">
+                <h1 class="title">MagicA</h1>
+                <p class="subtitle">Explorador de Imagens RPG</p>
+            </div>
+            
+            <div class="welcome-message">
+                <div class="version-info">Versão 15 - Sistema de Links!</div>
+                <div class="description">
+                    Está pronto para mestrar um RPG muito legal! 
+                    Explore imagens no escuro, revele segredos com sua lanterna mágica e salve seus projetos com links únicos - sem necessidade de login!
+                </div>
+            </div>
+
+            <!-- Sistema de Projetos -->
+            <div class="auth-section">
+                <h3>🔗 Sistema de Projetos</h3>
+                <p style="color: #ccc; font-size: 0.9rem; margin-bottom: 1rem;">
+                    Salve seus projetos e receba um link único para cada um. Sem necessidade de login!
+                </p>
+                <input type="text" id="projectLinkInput" class="auth-input" placeholder="Cole aqui o link de um projeto para carregar">
+                <div>
+                    <button class="auth-btn" onclick="loadProjectFromLink()">📂 Carregar Projeto</button>
+                    <button class="auth-btn" onclick="continueToMenu()" style="background: rgba(255,255,255,0.2);">🚀 Começar Novo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Principal -->
+        <div id="menuSection" class="menu-section">
+            <div class="header">
+                <h1 class="title">MagicA</h1>
+                <p class="subtitle">Explorador de Imagens RPG - Versão 15</p>
+            </div>
+
+            <!-- Sistema de Projetos -->
+            <div class="project-section">
+                <h3>💾 Salvar Projeto</h3>
+                <p style="color: #ccc; font-size: 0.9rem;">
+                    Quando salvar, você receberá um link único para acessar este projeto de qualquer lugar!
+                </p>
+                <input type="text" id="projectNameInput" class="auth-input" placeholder="Nome do projeto (opcional)" style="margin-bottom: 1rem;">
+                <button class="auth-btn" onclick="saveProjectWithLink()" style="width: 100%;">💾 Salvar e Gerar Link</button>
+            </div>
+
+            <!-- Área de Upload -->
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <div class="upload-text">📸 Clique para fazer upload da imagem</div>
+                <p>Arraste e solte ou clique para selecionar</p>
+                <input type="file" id="fileInput" class="file-input" accept="image/*">
+                <input type="file" id="reserveInput" class="file-input" accept="image/*" style="display: none;">
+            </div>
+
+            <!-- Barra de Comandos do Menu -->
+            <div class="menu-command-bar">
+                <input type="text" id="menuCommandInput" class="menu-command-input" placeholder="Escreva um código aqui...">
+            </div>
+
+            <button class="auth-btn" onclick="startViewing()" style="width: 100%; margin-top: 1rem;">🔍 Iniciar Exploração</button>
+        </div>
+
+        <!-- Visualizador -->
+        <div id="viewerSection" class="viewer-section">
+            <div class="image-container" id="imageContainer">
+                <img id="mainImage" class="main-image" style="display: none;">
+                <img id="hiddenImage" class="hidden-image" style="display: none;">
+
+            </div>
+            
+            <!-- Controles -->
+            <div class="controls" id="controls">
+                <button class="control-btn" onclick="zoomIn()">+</button>
+                <button class="control-btn" onclick="zoomOut()">-</button>
+                <button class="control-btn" onclick="toggleMobileCodes()">📱 Códigos</button>
+                <button class="control-btn" onclick="backToMenu()">📋 Menu</button>
+            </div>
+
+            <!-- Barra de Comandos -->
+            <div class="command-bar" id="commandBar">
+                <input type="text" id="commandInput" class="command-input" placeholder="Digite comandos...">
+            </div>
+        </div>
+
+        <!-- Modal de Log -->
+        <div id="logModal" class="log-modal">
+            <div class="log-content">
+                <h2>📋 Log de Atualizações - MagicA</h2>
+                <button class="auth-btn" onclick="closeLog()" style="float: right;">Fechar</button>
+                <div id="logContent">
+                    <div class="log-item">
+                        <h4>Versão 15</h4>
+                        <p>• Sistema de projetos sem login - cada projeto gera um link único</p>
+                        <p>• Salve e compartilhe projetos apenas com links</p>
+                        <p>• Lupa móvel removida para melhor experiência</p>
+                        <p>• Interface simplificada e mais intuitiva</p>
+                        <p>• Códigos móveis ativados pela letra 'a' do MagicA</p>
+                        <p>• Modo de cores da lanterna: "luz azul", "luz branca", "luz roxa"</p>
+                    </div>
+                    <div class="log-item">
+                        <h4>Versão 13</h4>
+                        <p>• Zoom com + e - para ajustar tamanho das imagens</p>
+                        <p>• Compatibilidade total com dispositivos móveis</p>
+                        <p>• Interface responsiva e touch-friendly</p>
+                    </div>
+                    <div class="log-item">
+                        <h4>Versão 12</h4>
+                        <p>• Barra de comandos invisível (tecla 9 para ativar)</p>
+                        <p>• Comandos funcionam apenas com barra ativa</p>
+                        <p>• Lanterna segue rolagem da página</p>
+                    </div>
+                    <div class="log-item">
+                        <h4>Versão 11</h4>
+                        <p>• Imagens se ajustam automaticamente ao tamanho da tela</p>
+                        <p>• Modo 2: foto normal visível + foto oculta no mouse</p>
+                        <p>• Comando "revelar" funciona em ambos os modos</p>
+                    </div>
+                    <div class="log-item">
+                        <h4>Versão 10</h4>
+                        <p>• Sistema de imagem reserva com comando "reserva"</p>
+                        <p>• Comando "aparecer" para alternar entre imagens</p>
+                        <p>• Remoção do sistema de rastro</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rodapé -->
+        <div class="footer">
+            <button class="footer-btn" onclick="showLog()">📋 Atualizações</button>
+            <button class="footer-btn" onclick="copyCurrentProjectLink()" id="copyLinkBtn">🔗 Copiar Link</button>
+        </div>
+    </div>
+
+    <script>
+        // Estado global da aplicação
+        let currentState = {
+            mode: 'normal',
+            revealed: false,
+            commandBarActive: false,
+            currentImage: null,
+            reserveImage: null,
+            zoom: 1,
+            projectId: null,
+            projectName: 'Projeto Novo',
+            flashlightColor: 'white' // white, blue, purple
+        };
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            updateProjectStatus();
+            checkSharedProject();
+        });
+
+        function updateProjectStatus() {
+            const statusEl = document.getElementById('projectStatus');
+            
+            if (currentState.projectId) {
+                statusEl.textContent = `Projeto: ${currentState.projectName}`;
+                statusEl.className = 'logged-in';
+            } else {
+                statusEl.textContent = 'Projeto Novo';
+                statusEl.className = 'logged-out';
+            }
+        }
+
+        function loadProjectFromLink() {
+            const linkInput = document.getElementById('projectLinkInput');
+            const link = linkInput.value.trim();
+            
+            if (!link) {
+                alert('Por favor, cole um link de projeto');
+                return;
+            }
+            
+            try {
+                // Extrair dados do projeto do link
+                const url = new URL(link);
+                const projectData = url.searchParams.get('project');
+                
+                if (!projectData) {
+                    alert('Link inválido - não contém dados de projeto');
+                    return;
+                }
+                
+                const project = JSON.parse(atob(projectData));
+                
+                // Carregar estado do projeto
+                Object.assign(currentState, project.state);
+                currentState.projectId = project.id;
+                currentState.projectName = project.name;
+                
+                updateProjectStatus();
+                continueToMenu();
+                
+                alert(`Projeto "${project.name}" carregado com sucesso!`);
+                
+            } catch (e) {
+                alert('Link inválido ou corrompido');
+            }
+        }
+
+        function continueToMenu() {
+            document.getElementById('welcomeScreen').style.display = 'none';
+            document.getElementById('menuSection').style.display = 'block';
+        }
+
+        function checkSharedProject() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const sharedProject = urlParams.get('project');
+            
+            if (sharedProject) {
+                try {
+                    const project = JSON.parse(atob(sharedProject));
+                    if (confirm(`Carregar projeto compartilhado "${project.name}"?`)) {
+                        Object.assign(currentState, project.state);
+                        currentState.projectId = project.id;
+                        currentState.projectName = project.name;
+                        updateProjectStatus();
+                        continueToMenu();
+                        if (currentState.currentImage) {
+                            startViewing();
+                        }
+                    }
+                } catch (e) {
+                    alert('Link de projeto inválido');
+                }
+            }
+        }
+
+        function setupEventListeners() {
+            // Upload de arquivos
+            document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+            document.getElementById('reserveInput').addEventListener('change', handleReserveUpload);
+            
+            // Comandos do menu
+            document.getElementById('menuCommandInput').addEventListener('keypress', handleMenuCommand);
+            
+            // Comandos do visualizador
+            document.getElementById('commandInput').addEventListener('keypress', handleViewerCommand);
+            
+            // Teclas globais
+            document.addEventListener('keydown', handleGlobalKeys);
+            
+            // Mouse no visualizador
+            document.getElementById('imageContainer').addEventListener('mousemove', handleMouseMove);
+            document.getElementById('imageContainer').addEventListener('scroll', handleScroll);
+            
+            // Touch events para mobile
+            document.getElementById('imageContainer').addEventListener('touchstart', handleTouchStart);
+            document.getElementById('imageContainer').addEventListener('touchmove', handleTouchMove);
+            document.getElementById('imageContainer').addEventListener('touchend', handleTouchEnd);
+            
+            // Drag and drop
+            const uploadArea = document.querySelector('.upload-area');
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#7b68ee';
+            });
+            
+            uploadArea.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#4a90e2';
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.style.borderColor = '#4a90e2';
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFile(files[0]);
+                }
+            });
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+
+        function handleReserveUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    currentState.reserveImage = e.target.result;
+                    alert('Imagem reserva carregada! Use "aparecer" para alternar.');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Por favor, selecione apenas arquivos de imagem');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentState.currentImage = e.target.result;
+                
+                // Ajustar tamanho baseado na imagem
+                const img = new Image();
+                img.onload = function() {
+                    adjustImageSize(this.width, this.height);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function adjustImageSize(width, height) {
+            const container = document.getElementById('imageContainer');
+            const aspectRatio = width / height;
+            
+            if (aspectRatio > 1.5) {
+                // Imagem muito larga
+                container.style.width = '100%';
+                container.style.height = 'auto';
+            } else if (aspectRatio < 0.7) {
+                // Imagem muito alta
+                container.style.width = 'auto';
+                container.style.height = '100vh';
+                container.style.overflowY = 'scroll';
+            } else {
+                // Imagem normal
+                container.style.width = '100%';
+                container.style.height = '100vh';
+            }
+        }
+
+        function handleMenuCommand(event) {
+            if (event.key === 'Enter') {
+                const command = event.target.value.toLowerCase().trim();
+                
+                if (command === 'reserva') {
+                    document.getElementById('reserveInput').style.display = 'block';
+                    document.getElementById('reserveInput').click();
+                    event.target.value = '';
+                }
+            }
+        }
+
+        function handleViewerCommand(event) {
+            if (event.key === 'Enter' && currentState.commandBarActive) {
+                const command = event.target.value.toLowerCase().trim();
+                
+                switch (command) {
+                    case 'revelar':
+                        toggleReveal();
+                        break;
+                    case 'aparecer':
+                        swapImages();
+                        break;
+                    case 'modo2':
+                        toggleMode2();
+                        break;
+                    case 'salvar projeto':
+                        saveProjectWithLink();
+                        break;
+                    case 'luz azul':
+                        changeFlashlightColor('blue');
+                        break;
+                    case 'luz branca':
+                        changeFlashlightColor('white');
+                        break;
+                    case 'luz roxa':
+                        changeFlashlightColor('purple');
+                        break;
+                }
+                
+                event.target.value = '';
+            }
+        }
+
+        function handleGlobalKeys(event) {
+            if (event.key === '9' && document.getElementById('viewerSection').style.display !== 'none') {
+                toggleCommandBar();
+            }
+            
+            if (event.key === '+' || event.key === '=') {
+                zoomIn();
+            }
+            
+            if (event.key === '-') {
+                zoomOut();
+            }
+            
+            // Ativação de códigos móveis
+            if (event.key.toLowerCase() === 'a' && event.target.tagName !== 'INPUT') {
+                const magicATitle = document.querySelector('.title');
+                if (magicATitle && magicATitle.textContent.includes('MagicA')) {
+                    currentState.commandBarActive = true;
+                    document.getElementById('commandBar').style.display = 'block';
+                    alert('Códigos móveis ativados!');
+                }
+            }
+        }
+
+        function handleMouseMove(event) {
+            if (currentState.mode === 'normal' && !currentState.revealed) {
+                updateFlashlight(event.clientX, event.clientY);
+            } else if (currentState.mode === 'mode2') {
+                updateMode2Flashlight(event.clientX, event.clientY);
+            }
+        }
+
+        function handleTouchStart(event) {
+            event.preventDefault();
+        }
+
+        function handleTouchMove(event) {
+            event.preventDefault();
+            if (event.touches.length > 0) {
+                const touch = event.touches[0];
+                if (currentState.mode === 'normal' && !currentState.revealed) {
+                    updateFlashlight(touch.clientX, touch.clientY);
+                } else if (currentState.mode === 'mode2') {
+                    updateMode2Flashlight(touch.clientX, touch.clientY);
+                }
+            }
+        }
+
+        function handleTouchEnd(event) {
+            event.preventDefault();
+        }
+
+        function handleScroll(event) {
+            // Manter a lanterna funcionando durante o scroll
+            if (currentState.mode === 'normal' && !currentState.revealed) {
+                const rect = event.target.getBoundingClientRect();
+                updateFlashlight(rect.width / 2, rect.height / 2);
+            }
+        }
+
+        function updateFlashlight(x, y) {
+            const hiddenImage = document.getElementById('hiddenImage');
+            const container = document.getElementById('imageContainer');
+            
+            if (hiddenImage && container) {
+                const rect = container.getBoundingClientRect();
+                const relativeX = ((x - rect.left) / rect.width) * 100;
+                const relativeY = ((y - rect.top) / rect.height) * 100;
+                
+                // Criar máscara radial com fade out suave - área central mais visível
+                const maskStyle = `radial-gradient(circle 80px at ${relativeX}% ${relativeY}%, 
+                    rgba(0,0,0,1) 0%, 
+                    rgba(0,0,0,1) 50%, 
+                    rgba(0,0,0,0.8) 70%, 
+                    rgba(0,0,0,0.4) 85%, 
+                    rgba(0,0,0,0.1) 95%, 
+                    rgba(0,0,0,0) 100%)`;
+                
+                hiddenImage.style.webkitMask = maskStyle;
+                hiddenImage.style.mask = maskStyle;
+                hiddenImage.style.clipPath = 'none';
+                container.classList.add('flashlight-cursor');
+                
+                // Aplicar filtro de cor baseado no modo da lanterna
+                applyFlashlightColorFilter(hiddenImage);
+            }
+        }
+
+        function changeFlashlightColor(color) {
+            currentState.flashlightColor = color;
+            
+            // Aplicar imediatamente se estiver no modo visualizador
+            const hiddenImage = document.getElementById('hiddenImage');
+            if (hiddenImage && hiddenImage.style.display !== 'none') {
+                applyFlashlightColorFilter(hiddenImage);
+            }
+            
+            // Feedback visual
+            const colorNames = {
+                'white': 'Branca',
+                'blue': 'Azul',
+                'purple': 'Roxa'
+            };
+            
+            alert(`Luz da lanterna alterada para: ${colorNames[color]}`);
+        }
+
+        function applyFlashlightColorFilter(element) {
+            if (!element) return;
+            
+            let filterStyle = '';
+            
+            switch (currentState.flashlightColor) {
+                case 'blue':
+                    // Filtro azul - mantém visibilidade mas adiciona tom azulado
+                    filterStyle = 'sepia(1) saturate(2) hue-rotate(200deg) brightness(0.9) contrast(1.1)';
+                    break;
+                case 'purple':
+                    // Filtro roxo - mantém visibilidade mas adiciona tom roxo
+                    filterStyle = 'sepia(1) saturate(2) hue-rotate(280deg) brightness(0.85) contrast(1.2)';
+                    break;
+                case 'white':
+                default:
+                    // Luz branca normal - sem filtro
+                    filterStyle = 'none';
+                    break;
+            }
+            
+            element.style.filter = filterStyle;
+        }
+
+
+
+        function updateMode2Flashlight(x, y) {
+            const hiddenImage = document.getElementById('hiddenImage');
+            const container = document.getElementById('imageContainer');
+            
+            if (hiddenImage && container) {
+                const rect = container.getBoundingClientRect();
+                const relativeX = ((x - rect.left) / rect.width) * 100;
+                const relativeY = ((y - rect.top) / rect.height) * 100;
+                
+                // Criar máscara radial com fade out suave para modo 2 - centro mais visível
+                const maskStyle = `radial-gradient(circle 100px at ${relativeX}% ${relativeY}%, 
+                    rgba(0,0,0,1) 0%, 
+                    rgba(0,0,0,1) 40%, 
+                    rgba(0,0,0,0.9) 60%, 
+                    rgba(0,0,0,0.6) 75%, 
+                    rgba(0,0,0,0.3) 85%, 
+                    rgba(0,0,0,0.1) 95%, 
+                    rgba(0,0,0,0) 100%)`;
+                
+                hiddenImage.style.webkitMask = maskStyle;
+                hiddenImage.style.mask = maskStyle;
+                hiddenImage.style.clipPath = 'none';
+                hiddenImage.style.display = 'block';
+                
+                // Aplicar filtro de cor baseado no modo da lanterna
+                applyFlashlightColorFilter(hiddenImage);
+            }
+        }
+
+        function toggleCommandBar() {
+            const commandBar = document.getElementById('commandBar');
+            currentState.commandBarActive = !currentState.commandBarActive;
+            
+            if (currentState.commandBarActive) {
+                commandBar.style.display = 'block';
+                document.getElementById('commandInput').focus();
+            } else {
+                commandBar.style.display = 'none';
+            }
+        }
+
+        function toggleMobileCodes() {
+            const commandBar = document.getElementById('commandBar');
+            currentState.commandBarActive = !currentState.commandBarActive;
+            
+            if (currentState.commandBarActive) {
+                commandBar.style.display = 'block';
+                document.getElementById('commandInput').focus();
+                alert('Barra de códigos ativada! Digite: revelar, aparecer, modo2, luz azul, luz branca, luz roxa');
+            } else {
+                commandBar.style.display = 'none';
+                alert('Barra de códigos desativada');
+            }
+        }
+
+        function toggleReveal() {
+            currentState.revealed = !currentState.revealed;
+            const hiddenImage = document.getElementById('hiddenImage');
+            const container = document.getElementById('imageContainer');
+            
+            if (currentState.revealed) {
+                // Remover máscara para mostrar imagem completa
+                hiddenImage.style.webkitMask = 'none';
+                hiddenImage.style.mask = 'none';
+                hiddenImage.style.clipPath = 'none';
+                container.classList.remove('flashlight-cursor');
+            } else {
+                // Esconder imagem completamente
+                hiddenImage.style.webkitMask = 'radial-gradient(circle 0px at 50% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)';
+                hiddenImage.style.mask = 'radial-gradient(circle 0px at 50% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)';
+                hiddenImage.style.clipPath = 'none';
+                container.classList.add('flashlight-cursor');
+            }
+        }
+
+        function swapImages() {
+            if (currentState.reserveImage) {
+                const temp = currentState.currentImage;
+                currentState.currentImage = currentState.reserveImage;
+                currentState.reserveImage = temp;
+                
+                updateImageDisplay();
+            }
+        }
+
+        function toggleMode2() {
+            currentState.mode = currentState.mode === 'mode2' ? 'normal' : 'mode2';
+            updateImageDisplay();
+        }
+
+        function updateImageDisplay() {
+            const mainImage = document.getElementById('mainImage');
+            const hiddenImage = document.getElementById('hiddenImage');
+            
+            if (currentState.mode === 'mode2') {
+                // Modo 2: imagem principal visível, reserva no mouse
+                mainImage.src = currentState.currentImage;
+                mainImage.style.display = 'block';
+                
+                if (currentState.reserveImage) {
+                    hiddenImage.src = currentState.reserveImage;
+                    hiddenImage.style.display = 'block';
+                    hiddenImage.style.webkitMask = 'radial-gradient(circle 0px at 50% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)';
+                    hiddenImage.style.mask = 'radial-gradient(circle 0px at 50% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)';
+                    hiddenImage.style.clipPath = 'none';
+                    applyFlashlightColorFilter(hiddenImage);
+                }
+            } else {
+                // Modo normal: imagem invisível, revelada com lanterna
+                mainImage.style.display = 'none';
+                hiddenImage.src = currentState.currentImage;
+                hiddenImage.style.display = 'block';
+                
+                if (currentState.revealed) {
+                    hiddenImage.style.webkitMask = 'none';
+                    hiddenImage.style.mask = 'none';
+                } else {
+                    hiddenImage.style.webkitMask = 'radial-gradient(circle 0px at 50% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)';
+                    hiddenImage.style.mask = 'radial-gradient(circle 0px at 50% 50%, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)';
+                }
+                hiddenImage.style.clipPath = 'none';
+                applyFlashlightColorFilter(hiddenImage);
+            }
+            
+            applyZoom();
+        }
+
+        function zoomIn() {
+            currentState.zoom = Math.min(currentState.zoom * 1.2, 5);
+            applyZoom();
+        }
+
+        function zoomOut() {
+            currentState.zoom = Math.max(currentState.zoom / 1.2, 0.2);
+            applyZoom();
+        }
+
+        function applyZoom() {
+            const mainImage = document.getElementById('mainImage');
+            const hiddenImage = document.getElementById('hiddenImage');
+            
+            if (mainImage && mainImage.style.display !== 'none') {
+                mainImage.style.transform = `scale(${currentState.zoom})`;
+            }
+            
+            if (hiddenImage && hiddenImage.style.display !== 'none') {
+                hiddenImage.style.transform = `translate(-50%, -50%) scale(${currentState.zoom})`;
+            }
+        }
+
+        function startViewing() {
+            if (!currentState.currentImage) {
+                alert('Por favor, faça upload de uma imagem primeiro');
+                return;
+            }
+            
+            document.getElementById('menuSection').style.display = 'none';
+            document.getElementById('viewerSection').style.display = 'block';
+            document.getElementById('controls').style.display = 'flex';
+            
+            updateImageDisplay();
+        }
+
+        function backToMenu() {
+            document.getElementById('viewerSection').style.display = 'none';
+            document.getElementById('menuSection').style.display = 'block';
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('commandBar').style.display = 'none';
+            currentState.commandBarActive = false;
+        }
+
+        // Sistema de projetos
+        function saveProjectWithLink() {
+            const projectNameInput = document.getElementById('projectNameInput');
+            const projectName = projectNameInput.value.trim() || `Projeto ${Date.now()}`;
+            
+            if (!currentState.currentImage) {
+                alert('Adicione pelo menos uma imagem antes de salvar o projeto');
+                return;
+            }
+            
+            const project = {
+                id: Date.now(),
+                name: projectName,
+                state: { ...currentState },
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            
+            currentState.projectId = project.id;
+            currentState.projectName = project.name;
+            updateProjectStatus();
+            
+            // Gerar link do projeto
+            const shareCode = btoa(JSON.stringify(project));
+            const shareUrl = `${window.location.origin}${window.location.pathname}?project=${shareCode}`;
+            
+            // Copiar para área de transferência
+            navigator.clipboard.writeText(shareUrl).then(() => {
+                alert(`Projeto "${projectName}" salvo!\n\nLink copiado para a área de transferência. Cole em qualquer lugar para acessar este projeto!`);
+            }).catch(() => {
+                prompt('Projeto salvo! Copie este link para acessar:', shareUrl);
+            });
+            
+            projectNameInput.value = '';
+        }
+
+        function copyCurrentProjectLink() {
+            if (!currentState.projectId) {
+                alert('Salve um projeto primeiro para copiar o link');
+                return;
+            }
+            
+            const project = {
+                id: currentState.projectId,
+                name: currentState.projectName,
+                state: { ...currentState },
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            
+            const shareCode = btoa(JSON.stringify(project));
+            const shareUrl = `${window.location.origin}${window.location.pathname}?project=${shareCode}`;
+            
+            navigator.clipboard.writeText(shareUrl).then(() => {
+                alert('Link do projeto copiado para a área de transferência!');
+            }).catch(() => {
+                prompt('Copie este link para acessar o projeto:', shareUrl);
+            });
+        }
+
+
+
+        function showLog() {
+            document.getElementById('logModal').style.display = 'block';
+        }
+
+        function closeLog() {
+            document.getElementById('logModal').style.display = 'none';
+        }
+
+
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'994a53e2b65be3cd',t:'MTc2MTQ4NTYzMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
